@@ -7,7 +7,7 @@ lesson, and the teacher reads the feedback, replies and acknowledges it.
 Built with **Flutter** (Android, iOS, web) on a **Node.js + TypeScript** REST API
 with **PostgreSQL**.
 
-<!-- Demo video: drag the .mp4 into this file in GitHub's web editor and it becomes a link here. -->
+https://github.com/user-attachments/assets/7a492c82-c728-4791-9f20-8cbb26d28c6a
 
 ## Screenshots
 
