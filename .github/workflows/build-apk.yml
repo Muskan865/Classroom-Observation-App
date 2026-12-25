@@ -82,10 +82,15 @@ jobs:
           }
           EOF
 
-      # pubspec.yaml needs Dart ^3.11.4, which the current stable Flutter has.
+      # Pinned to the Flutter the project was created with (the revision in
+      # frontend/.metadata), which matches its Android setup: Gradle 8.14,
+      # Android Gradle Plugin 8.11.1, Kotlin 2.2.20. Newer Flutter releases
+      # (3.50+) require Gradle 9.3.1 and refuse to build this project.
+      # Change this only together with an upgrade of those three.
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: "3.41.6"
           cache: true
 
       - name: Install dependencies
