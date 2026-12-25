@@ -29,11 +29,41 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # android/app/build.gradle.kts compiles for Java 17.
+      # android/app/build.gradle.kts compiles for Java 17. `cache: gradle`
+      # keeps downloaded Gradle dependencies between runs, so later builds
+      # barely touch the network.
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
+          cache: gradle
+
+      # Maven Central rate-limits GitHub's shared runners (HTTP 429 Too Many
+      # Requests). This init script puts Google's official Maven Central
+      # mirror first in every repository list Gradle uses: plugins, build
+      # scripts and dependencies, in this project and in the Flutter SDK's
+      # own Gradle plugin, which the project's files cannot reach. Anything
+      # the mirror lacks falls through to the original repositories.
+      - name: Use a Maven Central mirror
+        working-directory: .
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/maven-mirror.gradle <<'EOF'
+          def mirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
+          beforeSettings { settings ->
+            settings.pluginManagement.repositories {
+              maven { url = mirror }
+            }
+          }
+          allprojects {
+            buildscript.repositories {
+              maven { url = mirror }
+            }
+            repositories {
+              maven { url = mirror }
+            }
+          }
+          EOF
 
       # pubspec.yaml needs Dart ^3.11.4, which the current stable Flutter has.
       - uses: subosito/flutter-action@v2
@@ -44,8 +74,20 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      # Retried with a pause in between: a download that is still refused
+      # usually succeeds a minute later, and finished downloads are kept.
       - name: Build release APK
-        run: flutter build apk --release --dart-define-from-file=env/prod.json
+        run: |
+          for attempt in 1 2 3; do
+            if flutter build apk --release --dart-define-from-file=env/prod.json; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "::warning::Build attempt $attempt failed; retrying in $((attempt * 60))s"
+              sleep $((attempt * 60))
+            fi
+          done
+          exit 1
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
