@@ -1,7 +1,7 @@
 /**
  * Sample data for one observer, to exercise the observer dashboard.
  *
- *   npm run seed:observer                    # tariq.hassan@bridgeschool.edu
+ *   npm run seed:observer                    # tariq.hassan@example.com
  *   npm run seed:observer -- someone@x.com   # any existing observer
  *
  * Idempotent like `seed.ts`: every insert is keyed on the natural unique index
@@ -31,7 +31,7 @@ import { observationTasks } from "../db/schema/observerAssignments.schema.js";
 import { observations } from "../db/schema/observations.schema.js";
 import { users } from "../db/schema/users.schema.js";
 
-const EMAIL = process.argv[2] ?? "tariq.hassan@bridgeschool.edu";
+const EMAIL = process.argv[2] ?? "tariq.hassan@example.com";
 const ACADEMIC_YEAR = "2025-2026";
 const TERM_START = "2025-08-01";
 

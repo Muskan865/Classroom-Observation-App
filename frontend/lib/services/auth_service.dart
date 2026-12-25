@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'network_retry.dart';
+import 'server_warmup.dart';
 
 /// Backend base URL. Override per platform with:
 ///   flutter run --dart-define=API_BASE_URL=http://10.0.2.2:3000/api
@@ -56,35 +57,53 @@ class AuthService extends ChangeNotifier {
 
   /// Called once at startup. Reads the stored token and asks the backend
   /// whether it is still valid
+  ///
+  /// The check rides out a cold start, with the app-wide "waking up" banner
+  /// over the startup spinner, so a user who opens the app after the free
+  /// tier has gone to sleep lands back in their dashboard rather than on the
+  /// sign-in screen.
   Future<void> bootstrap() async {
-    final prefs = await SharedPreferences.getInstance();
-    _token = prefs.getString(_tokenKey);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      _token = prefs.getString(_tokenKey);
 
-    if (_token != null) {
-      try {
-        final res = await http
-            .get(
-              Uri.parse('$kApiBaseUrl/auth/me'),
-              headers: {'Authorization': 'Bearer $_token'},
-            )
-            .timeout(kRequestTimeout);
-        if (res.statusCode == 200) {
-          final body = jsonDecode(res.body) as Map<String, dynamic>;
-          _user = AppUser.fromJson(body['data']['user'] as Map<String, dynamic>);
-        } else {
-          // The server answered and rejected the token — it is really dead.
-          await _clear();
+      if (_token != null) {
+        try {
+          final res = await withAppWideWakeRetry(() async {
+            final res = await http
+                .get(
+                  Uri.parse('$kApiBaseUrl/auth/me'),
+                  headers: {'Authorization': 'Bearer $_token'},
+                )
+                .timeout(kRequestTimeout);
+            if (isServerStartingStatus(res.statusCode)) {
+              throw ServerStartingException(res.statusCode);
+            }
+            return res;
+          });
+          markServerAwake();
+
+          if (res.statusCode == 200) {
+            final body = jsonDecode(res.body) as Map<String, dynamic>;
+            _user =
+                AppUser.fromJson(body['data']['user'] as Map<String, dynamic>);
+          } else if (res.statusCode == 401 || res.statusCode == 403) {
+            // The server rejected the token itself — it is really dead.
+            await _clear();
+          }
+          // Any other answer (a 500, say) says nothing about the token, so it
+          // is kept for the next launch; this one shows the sign-in screen.
+        } catch (error) {
+          // Still nothing after every retry. The token is kept: it was never
+          // shown to be invalid, so the next launch can restore the session.
+          if (!isConnectionFailure(error)) await _clear();
         }
-      } catch (error) {
-        // Nothing answered. Startup is not held up for a sleeping backend,
-        // but the token is kept: it was never shown to be invalid, so the
-        // next launch can still restore the session.
-        if (!isConnectionFailure(error)) await _clear();
       }
+    } finally {
+      // Whatever happened above, the startup spinner must not run forever.
+      _loading = false;
+      notifyListeners();
     }
-
-    _loading = false;
-    notifyListeners();
   }
 
   /// [onStatus] fires between retries while the backend is waking, so the
@@ -98,13 +117,19 @@ class AuthService extends ChangeNotifier {
     final http.Response res;
     try {
       res = await withServerWakeRetry(
-        () => http
-            .post(
-              Uri.parse('$kApiBaseUrl/auth/login'),
-              headers: {'Content-Type': 'application/json'},
-              body: jsonEncode({'email': email, 'password': password}),
-            )
-            .timeout(kRequestTimeout),
+        () async {
+          final res = await http
+              .post(
+                Uri.parse('$kApiBaseUrl/auth/login'),
+                headers: {'Content-Type': 'application/json'},
+                body: jsonEncode({'email': email, 'password': password}),
+              )
+              .timeout(kRequestTimeout);
+          if (isServerStartingStatus(res.statusCode)) {
+            throw ServerStartingException(res.statusCode);
+          }
+          return res;
+        },
         onStatus: onStatus,
       );
     } on TimeoutException {
@@ -128,6 +153,7 @@ class AuthService extends ChangeNotifier {
     } catch (_) {
       throw Exception('Unexpected response from the server.');
     }
+    markServerAwake();
     if (res.statusCode != 200 || body['success'] != true) {
       throw Exception(body['message'] ?? 'Login failed');
     }
@@ -147,10 +173,13 @@ class AuthService extends ChangeNotifier {
     if (_token == null) return;
 
     try {
+      // Bounded, so the profile sheet awaiting this cannot hang on a socket
+      // that never answers.
       final res = await http.get(
         Uri.parse('$kApiBaseUrl/auth/me'),
         headers: {'Authorization': 'Bearer $_token'},
-      );
+      ).timeout(kRequestTimeout);
+      markServerAwake();
       if (res.statusCode == 200) {
         final body = jsonDecode(res.body) as Map<String, dynamic>;
         _user = AppUser.fromJson(body['data']['user'] as Map<String, dynamic>);

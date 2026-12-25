@@ -347,7 +347,7 @@ class _Header extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            data?.campusLabel ?? 'The Bridge School',
+            data?.campusLabel ?? 'Classroom Observation',
             style: const TextStyle(fontSize: 13, color: Color(0xFFA9C6F2)),
           ),
           const SizedBox(height: 20),

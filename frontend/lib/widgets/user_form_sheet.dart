@@ -245,7 +245,7 @@ class _UserFormSheetState extends State<_UserFormSheet> {
                 controller: _email,
                 keyboardType: TextInputType.emailAddress,
                 autocorrect: false,
-                decoration: const InputDecoration(hintText: 'name@bridgeschool.edu'),
+                decoration: const InputDecoration(hintText: 'name@example.com'),
                 validator: (v) {
                   final value = v?.trim() ?? '';
                   if (value.isEmpty) return 'Email is required';

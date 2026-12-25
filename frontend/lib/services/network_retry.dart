@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
+
 /// Retry policy for the free Render tier, where the backend sleeps after 15
 /// minutes idle and the first request in has to wake it. For 20-50s the
 /// connection is refused, reset, or simply never answered.
@@ -33,6 +35,25 @@ const List<Duration> kRetryBackoff = <Duration>[
 abstract class ConnectionFailure {
   bool get isConnectionFailure;
 }
+
+/// The server answered, but only to say it is still starting: Render's proxy
+/// can reply 502/503/504 while a sleeping instance boots. Retryable, because
+/// the next attempt will usually reach the app itself.
+class ServerStartingException implements Exception, ConnectionFailure {
+  const ServerStartingException(this.statusCode);
+
+  final int statusCode;
+
+  @override
+  bool get isConnectionFailure => true;
+
+  @override
+  String toString() => 'Server is starting (HTTP $statusCode)';
+}
+
+/// True for the gateway statuses a waking Render instance answers with.
+bool isServerStartingStatus(int statusCode) =>
+    statusCode == 502 || statusCode == 503 || statusCode == 504;
 
 /// Progress report from [withServerWakeRetry], for callers that want to say
 /// something on screen. The wrapper reports; the screen decides what to draw.
@@ -130,6 +151,41 @@ Future<T> withServerWakeRetry<T>(
         error: error,
       ));
       await Future<void>.delayed(delay);
+    }
+  }
+}
+
+/// The app-wide "waking up" line, or null while nothing is waiting on the
+/// server. `main.dart` shows it as a banner over every screen, so calls with
+/// no screen-specific message of their own still tell the user why it is slow.
+final ValueNotifier<String?> serverWakeStatus = ValueNotifier<String?>(null);
+
+int _callsWaiting = 0;
+
+/// [withServerWakeRetry], reporting to [serverWakeStatus] instead of a
+/// caller's callback. The banner stays up while any such call is still
+/// retrying, and clears when the last one settles, however it ends.
+Future<T> withAppWideWakeRetry<T>(
+  Future<T> Function() action, {
+  bool Function(Object error)? retryIf,
+}) async {
+  var waiting = false;
+  try {
+    return await withServerWakeRetry(
+      action,
+      retryIf: retryIf,
+      onStatus: (status) {
+        if (!waiting) {
+          waiting = true;
+          _callsWaiting++;
+        }
+        serverWakeStatus.value = status.message;
+      },
+    );
+  } finally {
+    if (waiting) {
+      _callsWaiting--;
+      if (_callsWaiting == 0) serverWakeStatus.value = null;
     }
   }
 }

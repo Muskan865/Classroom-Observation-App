@@ -47,7 +47,7 @@ const CAMPUSES: SeedCampus[] = [
     branch: "Early Years Campus (PG – Gr 3)",
     observer: {
       name: "Tariq Hassan",
-      email: "tariq.hassan@bridgeschool.edu",
+      email: "tariq.hassan@example.com",
       phone: "+971500000101",
     },
     classes: [
@@ -56,7 +56,7 @@ const CAMPUSES: SeedCampus[] = [
         gradeLevel: "PG",
         teacher: {
           name: "Ayesha Noor",
-          email: "ayesha.noor@bridgeschool.edu",
+          email: "ayesha.noor@example.com",
           phone: "+971500000201",
         },
         dueDate: "2025-09-05",
@@ -67,7 +67,7 @@ const CAMPUSES: SeedCampus[] = [
         gradeLevel: "Grade 1",
         teacher: {
           name: "Bilal Ahmed",
-          email: "bilal.ahmed@bridgeschool.edu",
+          email: "bilal.ahmed@example.com",
           phone: "+971500000202",
         },
         dueDate: "2025-09-12",
@@ -80,7 +80,7 @@ const CAMPUSES: SeedCampus[] = [
         gradeLevel: "Grade 2",
         teacher: {
           name: "Hina Farooq",
-          email: "hina.farooq@bridgeschool.edu",
+          email: "hina.farooq@example.com",
           phone: "+971500000203",
         },
         dueDate: "2025-09-19",
@@ -91,7 +91,7 @@ const CAMPUSES: SeedCampus[] = [
         gradeLevel: "Grade 3",
         teacher: {
           name: "Hina Farooq",
-          email: "hina.farooq@bridgeschool.edu",
+          email: "hina.farooq@example.com",
           phone: "+971500000203",
         },
         dueDate: "2025-10-03",
@@ -102,7 +102,7 @@ const CAMPUSES: SeedCampus[] = [
         gradeLevel: "Grade 3",
         teacher: {
           name: "Imran Sheikh",
-          email: "imran.sheikh@bridgeschool.edu",
+          email: "imran.sheikh@example.com",
           phone: "+971500000204",
         },
         dueDate: "2025-09-26",
@@ -114,7 +114,7 @@ const CAMPUSES: SeedCampus[] = [
     branch: "Upper School Campus (Gr 4 – 9)",
     observer: {
       name: "Sana Rauf",
-      email: "sana.rauf@bridgeschool.edu",
+      email: "sana.rauf@example.com",
       phone: "+971500000102",
     },
     classes: [
@@ -123,7 +123,7 @@ const CAMPUSES: SeedCampus[] = [
         gradeLevel: "Grade 4",
         teacher: {
           name: "Zainab Malik",
-          email: "zainab.malik@bridgeschool.edu",
+          email: "zainab.malik@example.com",
           phone: "+971500000205",
         },
         dueDate: "2025-09-08",
@@ -134,7 +134,7 @@ const CAMPUSES: SeedCampus[] = [
         gradeLevel: "Grade 6",
         teacher: {
           name: "Omar Siddiqui",
-          email: "omar.siddiqui@bridgeschool.edu",
+          email: "omar.siddiqui@example.com",
           phone: "+971500000206",
         },
         dueDate: "2025-09-15",
@@ -145,7 +145,7 @@ const CAMPUSES: SeedCampus[] = [
         gradeLevel: "Grade 8",
         teacher: {
           name: "Fatima Raza",
-          email: "fatima.raza@bridgeschool.edu",
+          email: "fatima.raza@example.com",
           phone: "+971500000207",
         },
         dueDate: "2025-09-22",
@@ -156,7 +156,7 @@ const CAMPUSES: SeedCampus[] = [
         gradeLevel: "Grade 9",
         teacher: {
           name: "Yusuf Karim",
-          email: "yusuf.karim@bridgeschool.edu",
+          email: "yusuf.karim@example.com",
           phone: "+971500000208",
         },
         dueDate: "2025-09-29",
@@ -329,7 +329,7 @@ async function seed() {
 
   const coordinator = await ensureUser({
     name: "Amina Yousaf",
-    email: "coordinator@bridgeschool.edu",
+    email: "coordinator@example.com",
     phone: "+971500000001",
     role: "coordinator",
     branchId: null,

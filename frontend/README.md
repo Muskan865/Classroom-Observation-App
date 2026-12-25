@@ -1,6 +1,6 @@
-# Bridge School Frontend
+# Classroom Observation Frontend
 
-Flutter mobile application for the Bridge School Teacher Observation Management System.
+Flutter mobile application for the Classroom Observation Teacher Observation Management System.
 
 ## Prerequisites
 
@@ -154,4 +154,4 @@ The frontend will connect to the backend API running at `http://localhost:3000`.
 
 ## License
 
-Private project for Bridge School.
+Portfolio project.

@@ -123,7 +123,7 @@ class _Branding extends StatelessWidget {
         ),
         const SizedBox(height: 26),
         const Text(
-          'The Bridge School',
+          'Classroom Observation',
           style: TextStyle(
             fontSize: 28,
             fontWeight: FontWeight.w800,

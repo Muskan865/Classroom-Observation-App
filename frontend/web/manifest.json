@@ -1,6 +1,6 @@
 {
-    "name": "bridge_school_app",
-    "short_name": "bridge_school_app",
+    "name": "Classroom Observation",
+    "short_name": "Observation",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:bridge_school_app/screens/login_screen.dart';
-import 'package:bridge_school_app/screens/splash_screen.dart';
-import 'package:bridge_school_app/theme.dart';
+import 'package:classroom_observation_app/screens/login_screen.dart';
+import 'package:classroom_observation_app/screens/splash_screen.dart';
+import 'package:classroom_observation_app/theme.dart';
 
 void main() {
   testWidgets('login screen renders and validates', (tester) async {
@@ -28,7 +28,7 @@ void main() {
       MaterialApp(theme: appTheme, home: const SplashScreen()),
     );
 
-    expect(find.text('The Bridge School'), findsOneWidget);
+    expect(find.text('Classroom Observation'), findsOneWidget);
     expect(find.text('Sign In'), findsOneWidget);
 
     await tester.tap(find.text('Sign In'));

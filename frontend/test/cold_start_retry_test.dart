@@ -6,13 +6,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
-import 'package:bridge_school_app/screens/login_screen.dart';
-import 'package:bridge_school_app/screens/teacher_dashboard.dart';
-import 'package:bridge_school_app/services/api_client.dart';
-import 'package:bridge_school_app/services/auth_service.dart';
-import 'package:bridge_school_app/services/teacher_dashboard_service.dart';
-import 'package:bridge_school_app/services/network_retry.dart';
-import 'package:bridge_school_app/theme.dart';
+import 'package:classroom_observation_app/screens/login_screen.dart';
+import 'package:classroom_observation_app/screens/teacher_dashboard.dart';
+import 'package:classroom_observation_app/services/api_client.dart';
+import 'package:classroom_observation_app/services/auth_service.dart';
+import 'package:classroom_observation_app/services/teacher_dashboard_service.dart';
+import 'package:classroom_observation_app/services/network_retry.dart';
+import 'package:classroom_observation_app/theme.dart';
 
 /// Drives the real cold-start retry loop through the real widgets, with every
 /// request failing the way a sleeping Render dyno fails.
@@ -108,7 +108,8 @@ void main() {
     }, () => client);
   });
 
-  test('fetch without onStatus keeps the old fail-fast behaviour', () async {
+  testWidgets('a refresh without onStatus also rides out a cold start',
+      (tester) async {
     var calls = 0;
     final client = MockClient((_) async {
       calls++;
@@ -116,11 +117,52 @@ void main() {
     });
 
     await http.runWithClient(() async {
-      await expectLater(
-        TeacherDashboardService.instance.fetch(),
-        throwsA(isA<ApiException>()),
+      Object? error;
+      TeacherDashboardService.instance.fetch().then<void>(
+            (_) {},
+            onError: (Object e) => error = e,
+          );
+      await tester.pump(const Duration(milliseconds: 1));
+
+      expect(calls, 1);
+      expect(
+        serverWakeStatus.value,
+        'Waking up server, please wait...',
+        reason: 'with no screen message of its own, the app banner shows it',
       );
-      expect(calls, 1, reason: 'refreshes and lookups must not retry');
+
+      for (final delay in kRetryBackoff) {
+        await tester.pump(delay);
+        await tester.pump(const Duration(milliseconds: 1));
+      }
+
+      expect(calls, kMaxAttempts);
+      expect(error, isA<ApiException>());
+      expect(serverWakeStatus.value, isNull,
+          reason: 'the banner clears once the last retry gives up');
+    }, () => client);
+  });
+
+  test('a 502 from a waking server is retried, then the answer used',
+      () async {
+    var calls = 0;
+    final client = MockClient((_) async {
+      calls++;
+      if (calls == 1) return http.Response('<html>starting</html>', 502);
+      return http.Response(
+        '{"success":true,"data":{"ok":true}}',
+        200,
+        headers: {'content-type': 'application/json'},
+      );
+    });
+
+    await http.runWithClient(() async {
+      final data = await withServerWakeRetry(
+        () => ApiClient.instance.get('/anything', retry: false),
+        backoff: const [Duration.zero],
+      );
+      expect(data['ok'], true);
+      expect(calls, 2);
     }, () => client);
   });
 

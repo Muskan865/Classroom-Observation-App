@@ -9,17 +9,16 @@ class ObserverDashboardService {
 
   static final ObserverDashboardService instance = ObserverDashboardService._();
 
-  /// [onStatus] is passed only by the screen's first load, where the free
-  /// tier may still be asleep; it both reports progress and opts this call
-  /// into the cold-start retry. Refreshes and lookups leave it null and keep
-  /// failing fast — the user is already looking at data, so a long silent
-  /// wait is worse than an error they can retry.
+  /// Both ride out a cold start. The screen's first load passes [onStatus] to
+  /// show the wait in place of the content it is loading; a refresh leaves it
+  /// null, and the wait shows as the app-wide "waking up" banner instead.
   Future<ObserverDashboardData> fetch({RetryStatusCallback? onStatus}) async {
-    final data = await withServerWakeRetry(
-      () => ApiClient.instance.get('/dashboard/observer'),
-      onStatus: onStatus,
-      maxAttempts: onStatus == null ? 1 : kMaxAttempts,
-    );
+    final data = onStatus == null
+        ? await ApiClient.instance.get('/dashboard/observer')
+        : await withServerWakeRetry(
+            () => ApiClient.instance.get('/dashboard/observer', retry: false),
+            onStatus: onStatus,
+          );
     return ObserverDashboardData.fromJson(data);
   }
 }

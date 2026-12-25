@@ -287,9 +287,9 @@ class _Header extends StatelessWidget {
 
   String get _subtitle {
     final campuses = data?.campuses.length;
-    if (campuses == null) return 'The Bridge School';
-    if (campuses == 0) return 'The Bridge School · No campuses yet';
-    return 'The Bridge School · '
+    if (campuses == null) return 'Classroom Observation';
+    if (campuses == 0) return 'Classroom Observation · No campuses yet';
+    return 'Classroom Observation · '
         '$campuses ${campuses == 1 ? 'campus' : 'campuses'}';
   }
 

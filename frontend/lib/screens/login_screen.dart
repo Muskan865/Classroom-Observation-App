@@ -88,7 +88,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         keyboardType: TextInputType.emailAddress,
                         autofillHints: const [AutofillHints.email],
                         decoration: const InputDecoration(
-                          hintText: 'you@bridgeschool.edu',
+                          hintText: 'you@example.com',
                           prefixIcon: Icon(Icons.mail_outline),
                         ),
                         validator: (v) => (v == null || !v.contains('@'))
@@ -155,7 +155,7 @@ class _LoginScreenState extends State<LoginScreen> {
             const Padding(
               padding: EdgeInsets.only(bottom: 20, top: 8),
               child: Text(
-                'The Bridge School · Secure Access · 2026',
+                'Classroom Observation · Secure Access · 2026',
                 style: TextStyle(fontSize: 12, color: kLabelGrey),
               ),
             ),
@@ -207,7 +207,7 @@ class _Header extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'THE BRIDGE SCHOOL',
+                    'CLASSROOM OBSERVATION',
                     style: TextStyle(
                       fontSize: 10,
                       letterSpacing: 1.2,

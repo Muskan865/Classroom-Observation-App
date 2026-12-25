@@ -89,13 +89,13 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "com.bridgeschool" "\0"
-            VALUE "FileDescription", "bridge_school_app" "\0"
+            VALUE "CompanyName", "com.classroomobservation" "\0"
+            VALUE "FileDescription", "classroom_observation_app" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "bridge_school_app" "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2026 com.bridgeschool. All rights reserved." "\0"
-            VALUE "OriginalFilename", "bridge_school_app.exe" "\0"
-            VALUE "ProductName", "bridge_school_app" "\0"
+            VALUE "InternalName", "classroom_observation_app" "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2026 com.classroomobservation. All rights reserved." "\0"
+            VALUE "OriginalFilename", "classroom_observation_app.exe" "\0"
+            VALUE "ProductName", "classroom_observation_app" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

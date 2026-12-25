@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:bridge_school_app/models/observation_summary.dart';
-import 'package:bridge_school_app/models/teacher_dashboard.dart';
+import 'package:classroom_observation_app/models/observation_summary.dart';
+import 'package:classroom_observation_app/models/teacher_dashboard.dart';
 
 /// A real `GET /api/dashboard/teacher` response, trimmed of ids.
 Map<String, dynamic> payload() => {
@@ -65,7 +65,7 @@ void main() {
       expect(data.stats.total, 0);
       expect(data.pendingReview, isEmpty);
       expect(data.subjects, isEmpty);
-      expect(data.campusLabel, 'The Bridge School');
+      expect(data.campusLabel, 'Classroom Observation');
     });
   });
 

@@ -1,6 +1,6 @@
-# BridgeSchool Backend
+# Classroom Observation Backend
 
-This is the backend service for the BridgeSchool project.
+This is the backend service for the Classroom Observation project.
 It is a Node.js + TypeScript API using Express and Drizzle ORM with PostgreSQL.
 
 ## Project Structure

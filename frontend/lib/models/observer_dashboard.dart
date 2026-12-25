@@ -348,7 +348,7 @@ class ObserverDashboardData {
   /// names that carry none.
   String get campusLabel {
     final campus = campusName;
-    if (campus == null) return 'The Bridge School';
+    if (campus == null) return 'Classroom Observation';
 
     final range = gradeRange;
     if (range == null || campus.contains('(')) return campus;
