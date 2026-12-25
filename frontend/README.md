@@ -1,11 +1,10 @@
 # Classroom Observation Frontend
 
-Flutter mobile application for the Classroom Observation Teacher Observation Management System.
+Flutter app for the Classroom Observation system: coordinators assign observations, observers write them up, and teachers review and acknowledge them.
 
 ## Prerequisites
 
-- Flutter SDK (3.11.4 or higher)
-- Dart SDK
+- Flutter **3.41.6** (Dart 3.11). Newer Flutter releases (3.50+) need Gradle 9 and will not build the Android project as it is.
 - Android Studio (for Android development)
 - Xcode (for iOS development on macOS)
 - A code editor (VS Code, Android Studio, or IntelliJ IDEA)
@@ -58,8 +57,10 @@ flutter run -d windows
 
 #### Android APK
 ```bash
-flutter build apk --release
+flutter build apk --release --dart-define-from-file=env/prod.json
 ```
+
+You can also skip the local build: every push to `frontend/` runs `.github/workflows/build-apk.yml`, and the APK can be downloaded from that run's **Artifacts** for 14 days. Release builds are currently signed with the debug key, so uninstall the old app before installing a new build.
 
 #### Android App Bundle
 ```bash
@@ -88,7 +89,11 @@ frontend/
 ├── android/          # Android platform-specific code
 ├── ios/              # iOS platform-specific code
 ├── lib/              # Main Dart code
-│   └── main.dart     # Application entry point
+│   ├── main.dart     # Entry point, routes, "server is starting" banner
+│   ├── screens/      # One file per screen, per role
+│   ├── services/     # API client, auth, cold-start retry and server wake-up
+│   ├── models/       # JSON models
+│   └── widgets/      # Shared widgets
 ├── linux/            # Linux platform-specific code
 ├── macos/            # macOS platform-specific code
 ├── test/             # Unit and widget tests
@@ -143,7 +148,17 @@ flutter doctor -v
 
 ## Backend Integration
 
-The frontend will connect to the backend API running at `http://localhost:3000`. Make sure the backend is running before testing API integrations.
+The API address is set at build time through `API_BASE_URL`:
+
+```bash
+flutter run --dart-define-from-file=env/prod.json                 # hosted API on Render
+flutter run --dart-define=API_BASE_URL=http://10.0.2.2:3000/api   # local backend, Android emulator
+```
+
+Without either flag it defaults to `http://localhost:3000/api`, which only works on web or desktop.
+
+The hosted API sleeps when idle. `lib/services/server_warmup.dart` wakes it at launch, and
+`network_retry.dart` retries reads with backoff (6 attempts) and holds writes until the server answers.
 
 ## Contributing
 

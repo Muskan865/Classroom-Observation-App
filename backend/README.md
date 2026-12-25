@@ -6,11 +6,11 @@ It is a Node.js + TypeScript API using Express and Drizzle ORM with PostgreSQL.
 ## Project Structure
 
 - `src/`
-  - `app.ts` — Express application entrypoint placeholder
-  - `server.ts` — server startup placeholder
+  - `app.ts` — Express app: middleware, routes, `/health`, error handler
+  - `server.ts` — starts the HTTP server and handles graceful shutdown
   - `config/drizzle.config.ts` — Drizzle migration configuration
   - `db/`
-    - `db.ts`, `index.ts` — database client initialization
+    - `index.ts` — database client (`db.ts` is an unused older copy)
     - `schema/` — Drizzle table definitions and enums
     - `migrations/` — generated SQL migration files
   - `middleware/` — authentication and authorization middleware
@@ -22,8 +22,8 @@ It is a Node.js + TypeScript API using Express and Drizzle ORM with PostgreSQL.
 
 ## Requirements
 
-- Node.js
-- PostgreSQL
+- Node.js 20+
+- PostgreSQL (local, Docker or a hosted service such as Neon)
 - `npm` package manager
 
 ## Setup
@@ -34,13 +34,17 @@ It is a Node.js + TypeScript API using Express and Drizzle ORM with PostgreSQL.
 npm install
 ```
 
-2. Create a `.env` file at the project root with at least:
+2. Create a `.env` file in `backend/` with at least:
 
 ```env
 DATABASE_URL=postgres://user:password@localhost:5432/database_name
 JWT_SECRET=your_jwt_secret
-JWT_EXPIRY=1h
+JWT_EXPIRY=7d
+PORT=3000
+SEED_PASSWORD=choose-a-demo-password
 ```
+
+Only `.env` is loaded. Tools that write `.env.local` (such as `neon init`) need the value copied across.
 
 3. Configure PostgreSQL and make sure the database is reachable.
 
@@ -70,18 +74,25 @@ If `npm run migrate:push` fails because `npx` is blocked by PowerShell execution
 
 ## Running the App
 
-The entry files are `src/app.ts` and `src/server.ts`.
-If the startup logic is implemented, start the backend with:
-
 ```bash
-npx tsx src/server.ts
+npx tsx src/server.ts        # development, straight from TypeScript
+npm run build && npm start  # production: compiles to dist/ and runs it
 ```
 
-If you prefer, install `tsx` globally or use `npm exec`:
+The server listens on `PORT` (default `3000`) and answers `GET /health` with
+`{ "status": "ok" }` without touching the database. Render uses that as its health check.
 
-```bash
-npx tsx src/server.ts
-```
+### Deployment
+
+The hosted API runs on Render (free plan, Singapore) with the database on Neon:
+
+- Root directory: `backend`
+- Build: `npm ci --include=dev && npm run build`
+- Start: `npm start`
+- Health check: `/health`
+- Environment: `DATABASE_URL`, `JWT_SECRET`, `JWT_EXPIRY`, `NODE_ENV=production`
+
+Free services sleep after 15 idle minutes and take about 30–60 s to wake. The app retries through that.
 
 ## API
 
@@ -254,16 +265,35 @@ Both writes notify the observer (`comment_added` /
 comments do not, so a long back-and-forth cannot flood their feed. Neither
 alert is allowed to fail the request that raised it.
 
+### Observer — `/api/dashboard/observer` and `/api/observations`
+
+Observer-only (stored role `supervisor`; "Observer" is the product wording).
+This is the write side of an observation. Teachers only ever read theirs through
+`/api/dashboard/teacher`.
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `GET` | `/api/dashboard/observer` | Assigned and upcoming tasks, counts and recent observations |
+| `POST` | `/api/observations` | Start an observation from a task (creates a `draft`) |
+| `GET` | `/api/observations/classes` | Classes the observer can observe |
+| `GET` | `/api/observations/class/:classAssignmentId` | One class's observation history |
+| `GET` | `/api/observations/:id` | One observation |
+| `PATCH` | `/api/observations/:id` | Save draft fields |
+| `DELETE` | `/api/observations/:id` | Delete an observation (`409` once the teacher has acknowledged it) |
+| `POST` | `/api/observations/:id/submit` | Submit: the teacher can now see it and is notified |
+
 ### Observation tasks — `/api/observation-tasks`
 
 An observation task is one observer being asked to observe one teacher's class
-by a due date. Both routes are coordinator-only.
+by a due date. Every route is coordinator-only.
 
 | Method | Path | Purpose |
 | --- | --- | --- |
 | `GET` | `/?search=&branchId=&status=` | The Observations list — every task, newest first |
 | `GET` | `/options` | Observers and active teacher/class postings per campus, for the "new assignment" form |
 | `POST` | `/` | Create an assignment |
+| `PATCH` | `/:id` | Reassign: change the observer or due date |
+| `DELETE` | `/:id` | Cancel an assignment |
 
 `GET /` powers the Observations screen. `search` matches the teacher name, the
 grade level or the subject (case-insensitive substring; `%` and `_` are matched
@@ -335,15 +365,17 @@ can never read or clear someone else's.
 Types come straight from the `notification_type` enum: `task_assigned`,
 `observation_submitted`, `observation_acknowledged`, `comment_added`.
 
-**Who raises them.** Only `task_assigned` fires today, from
-`POST /api/observation-tasks`: the assigned observer and every active
-coordinator each get a row, so the coordinator feed doubles as an oversight
-trail. The recipient rule lives in one place —
-`notifyObservationAssigned` in `src/services/notification.service.ts`.
-Writing the alert is best effort; a failure is logged and never fails the
-assignment. The other three types belong to flows that do not exist yet
-(observers submitting, teachers acknowledging, comments), so nothing raises
-them.
+**Who raises them.** The recipient rules live in `src/services/notification.service.ts`:
+
+| Type | Raised by | Recipients |
+| --- | --- | --- |
+| `task_assigned` | creating or reassigning a task | the observer and every active coordinator |
+| `observation_submitted` | an observer submitting | the teacher and coordinators |
+| `comment_added` | a teacher commenting | the observer |
+| `observation_acknowledged` | a teacher acknowledging | the observer and coordinators |
+
+Writing an alert is best effort. A failure is logged and never fails the
+request that raised it.
 
 ### Profile — `/api/profile`
 
@@ -383,7 +415,10 @@ Counting rules:
 
 - `DATABASE_URL` — PostgreSQL connection string
 - `JWT_SECRET` — secret used to sign JWT tokens
-- `JWT_EXPIRY` — token expiration time (default: `1h`)
+- `JWT_EXPIRY` — token lifetime (default: `7d`)
+- `PORT` — HTTP port (default: `3000`)
+- `NODE_ENV` — `development` includes error messages in 500 responses
+- `SEED_PASSWORD` — password given to every seeded account
 
 ## Notes
 
@@ -410,6 +445,7 @@ in the schema, so re-running them never duplicates rows. Local/demo only.
 
 ```bash
 npm run seed                              # the whole org: campuses, staff, classes, observations
+npm run seed:observer                     # sample history for tariq.hassan@example.com
 npm run seed:teacher                      # sample classes for teacher@example.com
 npm run seed:teacher -- someone@x.com     # ...or any other existing teacher
 ```
@@ -425,7 +461,8 @@ seed`.
 
 ```bash
 npm install
-npm run migrate:generate -- add-description
-npm run migrate:push
-npx tsx src/server.ts
+npm run migrate:push        # create or update tables
+npm run seed                # demo data
+npx tsx src/server.ts       # run
+npm run db:reset            # wipes every table. Never point this at production
 ```
