@@ -43,9 +43,13 @@ jobs:
       # official Maven Central mirror instead, in this project and in the
       # Flutter SDK's own Gradle plugin, which the project's files cannot
       # reach:
-      #  - Plugin lookups get the mirror added first. Flutter's plugin build
-      #    resolves through the Gradle Plugin Portal, which redirects to
-      #    Maven Central; anything the mirror lacks falls through to it.
+      #  - Plugin lookups get the mirror first, then Google's repository and
+      #    the Gradle Plugin Portal. Flutter's plugin build declares no plugin
+      #    repositories, so it relies on Gradle's default, the Portal; adding
+      #    any repository replaces that default, so the Portal is restated.
+      #    The Portal redirects most downloads to Maven Central, which is
+      #    where the 429s came from; the mirror ahead of it answers those,
+      #    and plugins only the Portal hosts (kotlin-dsl) fall through to it.
       #  - Every other Maven Central entry has its address rewritten to the
       #    mirror rather than a repository being added next to it: Flutter's
       #    plugin build fails on repositories added to its projects.
@@ -66,6 +70,8 @@ jobs:
           beforeSettings { settings ->
             settings.pluginManagement.repositories {
               maven { url = mirror }
+              google()
+              gradlePluginPortal()
             }
             useMirror(settings.pluginManagement.repositories)
             useMirror(settings.dependencyResolutionManagement.repositories)
@@ -85,16 +91,23 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      # Retried with a pause in between: a download that is still refused
-      # usually succeeds a minute later, and finished downloads are kept.
+      # A download that is refused (rate limit, timeout) usually succeeds a
+      # minute later, and finished downloads are kept, so those failures are
+      # retried with a pause. Any other failure is a real build error that a
+      # retry would only repeat, so it stops the job at once.
       - name: Build release APK
         run: |
+          set -o pipefail
           for attempt in 1 2 3; do
-            if flutter build apk --release --dart-define-from-file=env/prod.json; then
+            if flutter build apk --release --dart-define-from-file=env/prod.json 2>&1 | tee build.log; then
               exit 0
             fi
+            if ! grep -qE "Too Many Requests|status code 429|Could not GET|Could not HEAD|Read timed out|Connection reset|Remote host terminated" build.log; then
+              echo "::error::Build failed for a reason other than a download; not retrying"
+              exit 1
+            fi
             if [ "$attempt" -lt 3 ]; then
-              echo "::warning::Build attempt $attempt failed; retrying in $((attempt * 60))s"
+              echo "::warning::Download failed on attempt $attempt; retrying in $((attempt * 60))s"
               sleep $((attempt * 60))
             fi
           done
