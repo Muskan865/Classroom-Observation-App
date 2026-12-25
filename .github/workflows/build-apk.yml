@@ -39,29 +39,40 @@ jobs:
           cache: gradle
 
       # Maven Central rate-limits GitHub's shared runners (HTTP 429 Too Many
-      # Requests). This init script puts Google's official Maven Central
-      # mirror first in every repository list Gradle uses: plugins, build
-      # scripts and dependencies, in this project and in the Flutter SDK's
-      # own Gradle plugin, which the project's files cannot reach. Anything
-      # the mirror lacks falls through to the original repositories.
+      # Requests). This init script sends those downloads to Google's
+      # official Maven Central mirror instead, in this project and in the
+      # Flutter SDK's own Gradle plugin, which the project's files cannot
+      # reach:
+      #  - Plugin lookups get the mirror added first. Flutter's plugin build
+      #    resolves through the Gradle Plugin Portal, which redirects to
+      #    Maven Central; anything the mirror lacks falls through to it.
+      #  - Every other Maven Central entry has its address rewritten to the
+      #    mirror rather than a repository being added next to it: Flutter's
+      #    plugin build fails on repositories added to its projects.
       - name: Use a Maven Central mirror
         working-directory: .
         run: |
           mkdir -p ~/.gradle/init.d
           cat > ~/.gradle/init.d/maven-mirror.gradle <<'EOF'
           def mirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
+          def central = 'https://repo.maven.apache.org/maven2'
+          def useMirror = { repos ->
+            repos.withType(MavenArtifactRepository).configureEach { repo ->
+              if (repo.url.toString().startsWith(central)) {
+                repo.url = mirror
+              }
+            }
+          }
           beforeSettings { settings ->
             settings.pluginManagement.repositories {
               maven { url = mirror }
             }
+            useMirror(settings.pluginManagement.repositories)
+            useMirror(settings.dependencyResolutionManagement.repositories)
           }
           allprojects {
-            buildscript.repositories {
-              maven { url = mirror }
-            }
-            repositories {
-              maven { url = mirror }
-            }
+            useMirror(buildscript.repositories)
+            useMirror(repositories)
           }
           EOF
 
